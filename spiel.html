@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DILLA made by R4mon</title>
+</head>
+<body style="background:#040709;color:#fff;font-family:sans-serif">
+<p id="info">Dilla lädt …</p>
+<script type="text/plain" id="laufen">
+if (session) {
+  const u = rig.userData, frame = renderer.xr.getFrame();
+  let ref = renderer.xr.getReferenceSpace();
+  if (u.session !== session) {
+    const head = frame.getViewerPose(ref);
+    if (head && head.transform.position.y > 0.5) {
+      ref = ref.getOffsetReferenceSpace(new XRRigidTransform({ x: 0, y: head.transform.position.y - 1.15, z: 0 }));
+      renderer.xr.setReferenceSpace(ref);
+      session.addEventListener('end', () => renderer.xr.setReferenceSpace(null));
+      u.session = session; u.left = u.right = null;
+    }
+  }
+  let mx = 0, mz = 0, n = 0;
+  avatar.root.visible = false;
+  for (const src of session.inputSources) {
+    const side = src.handedness;
+    if (!src.gamepad || side === 'none') continue;
+    const pose = frame.getPose(src.gripSpace || src.targetRaySpace, ref);
+    if (!pose) continue;
+    const p = pose.transform.position;
+    const v = new THREE.Vector3(p.x, p.y, p.z).sub(camera.position).multiplyScalar(1.35).add(camera.position);
+    const g = (side === 'left' ? leftHand : rightHand).group;
+    g.position.set(v.x, Math.max(v.y, 0.07), v.z);
+    g.quaternion.copy(pose.transform.orientation);
+    const old = u[side];
+    if (old && v.y < 0.1 && old.y < 0.1 && rig.position.y < 0.3) {
+      mx += old.x - v.x; mz += old.z - v.z; n++;
+      if (old.y - v.y > 0.02) velY = Math.max(velY, Math.min(5, (old.y - v.y) / dt * 0.8));
+    }
+    u[side] = v;
+  }
+  if (n) velocity.set(mx / n / dt, 0, mz / n / dt).clampLength(0, 6);
+  else if (rig.position.y <= 0.01) velocity.multiplyScalar(0.9);
+}
+</script>
+<script>
+(async () => {
+  const info = document.getElementById('info');
+  try {
+    const antwort = await fetch('neu.html', { cache: 'no-store' });
+    if (!antwort.ok) throw new Error('neu.html wurde nicht gefunden.');
+    let code = await antwort.text();
+    const ziel = 'renderer.render(scene, camera);';
+    const alt = 'if (p.y < 0.25 && dy > 0.012) {';
+    // Früher eingefügten Lauf-Block entfernen
+    code = code.replace(/if \(session\) \{\s*const u = rig\.userData[\s\S]*?(?=renderer\.render\(scene, camera\);)/, '');
+    if (!code.includes(ziel) || !code.includes('const avatar')) throw new Error('In neu.html steht nicht der neue Code.');
+    const block = document.getElementById('laufen').textContent;
+    code = code.replace(alt, 'if (false) {').replace(ziel, () => block + ziel);
+    document.open();
+    document.write(code);
+    document.close();
+  } catch (fehler) {
+    info.textContent = 'Fehler: ' + fehler.message;
+  }
+})();
+</script>
+</body>
+</html>
