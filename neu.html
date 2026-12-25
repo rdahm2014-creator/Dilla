@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dilla made by R4mon — VR</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #05080a; font-family: system-ui, -apple-system, sans-serif; color: #eef5f7; }
+
+    /* Titelbild */
+    #title-screen {
+      position: fixed; inset: 0; z-index: 30;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background:
+        radial-gradient(circle at 50% 34%, rgba(245, 196, 81, 0.16), transparent 36%),
+        linear-gradient(180deg, #071014 0%, #040709 70%, #020304 100%);
+      text-align: center; padding: 24px;
+    }
+    .antlers-svg { width: min(460px, 82vw); height: auto; opacity: 0.88; margin-bottom: -46px; filter: drop-shadow(0 0 18px rgba(245,196,81,0.22)); }
+    .title-logo {
+      font-size: clamp(4.2rem, 14vw, 9.5rem);
+      font-weight: 900; letter-spacing: 0.14em; line-height: 0.95;
+      color: #eef9fc;
+      text-shadow: 0 0 26px rgba(130, 235, 255, 0.45), 0 10px 30px rgba(0,0,0,0.9);
+      position: relative;
+      transform: skewY(-2deg);
+    }
+    .title-logo::after {
+      content: "DILLA";
+      position: absolute; inset: 0;
+      background: repeating-linear-gradient(
+        -28deg,
+        transparent 0px, transparent 11px,
+        rgba(5, 8, 10, 0.72) 11px, rgba(5, 8, 10, 0.72) 13px
+      );
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+      pointer-events: none;
+    }
+    .credit { margin-top: 10px; font-size: 1rem; letter-spacing: 0.24em; text-transform: uppercase; color: #9ec5d1; }
+    .menu-actions { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; margin-top: 34px; }
+    button {
+      cursor: pointer; border: 1px solid rgba(170, 230, 245, 0.35);
+      background: rgba(16, 28, 34, 0.88); color: #f3fbff;
+      padding: 13px 24px; border-radius: 10px; font-size: 1rem; font-weight: 700;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+    button:hover { transform: translateY(-1px); background: rgba(32, 56, 68, 0.95); }
+    button.primary { background: #c93b2b; border-color: #ff7a66; }
+    button.primary:hover { background: #e04736; }
+
+    /* Desktop HUD & Computer Overlay */
+    #hud {
+      position: fixed; left: 16px; top: 16px; z-index: 15; display: none;
+      background: rgba(7, 12, 16, 0.72); border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 10px; padding: 12px 14px; font-size: 13px; line-height: 1.45; max-width: 340px;
+      backdrop-filter: blur(6px);
+    }
+    #hud b { color: #8be9ff; }
+    #pc-panel {
+      position: fixed; right: 16px; top: 16px; z-index: 20; display: none; width: 300px;
+      background: rgba(9, 14, 20, 0.92); border: 1px solid rgba(139, 233, 255, 0.35);
+      border-radius: 12px; padding: 14px; font-size: 13px;
+    }
+    #pc-panel h3 { font-size: 14px; margin-bottom: 10px; color: #8be9ff; }
+    .row { display: flex; gap: 8px; margin-bottom: 10px; align-items: center; }
+    input, select {
+      width: 100%; background: #070b0f; color: #fff; border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 7px; padding: 7px 9px; font-size: 13px;
+    }
+    .swatch-row { display: flex; gap: 6px; margin-bottom: 10px; }
+    .swatch { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #fff; cursor: pointer; }
+    #toast {
+      position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); z-index: 25;
+      background: rgba(10, 14, 18, 0.9); border: 1px solid rgba(255,255,255,0.2);
+      padding: 9px 16px; border-radius: 999px; font-size: 13px; opacity: 0; transition: opacity 0.2s;
+      pointer-events: none;
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="title-screen">
+    <svg class="antlers-svg" viewBox="0 0 600 220" aria-hidden="true">
+      <path d="M300 195 C260 155, 170 130, 65 55 M175 126 L140 62 M218 142 L215 80 M120 88 L72 98" stroke="#182226" stroke-width="11" stroke-linecap="round" fill="none"/>
+      <path d="M300 195 C340 155, 430 130, 535 55 M425 126 L460 62 M382 142 L385 80 M480 88 L528 98" stroke="#182226" stroke-width="11" stroke-linecap="round" fill="none"/>
+      <circle cx="300" cy="186" r="34" fill="#06090b"/>
+      <ellipse cx="284" cy="182" rx="9" ry="5" fill="#f7c844"/>
+      <ellipse cx="316" cy="182" rx="9" ry="5" fill="#f7c844"/>
+    </svg>
+    <div class="title-logo">DILLA</div>
+    <div class="credit">made by R4mon</div>
+    <div class="menu-actions">
+      <button class="primary" id="btn-play-pc">Auf Desktop starten</button>
+      <button id="btn-play-vr">VR starten (WebXR)</button>
+    </div>
+  </div>
+
+  <div id="hud">
+    <div><b>Dilla made by R4mon</b> | Map: <span id="hud-map">Chill Forest</span></div>
+    <div>Raum: <span id="hud-room">PUBLIC</span> | Mund-Mic: <span id="hud-mic">Aus</span></div>
+    <div>Taschenlampe (<b>B</b> / <b>F</b>): <span id="hud-light">AUS</span> | Finger: <span id="hud-fingers">OK</span></div>
+    <div style="margin-top:6px; opacity:0.85;">
+      PC: WASD + Maus, Space=Schwing/Sprung, B/F=Lampe, 1/2/3=Finger knacken, R=Finger heilen, C=Computer, G=Dilla spawnen, X=Teil abreißen
+    </div>
+  </div>
+
+  <div id="pc-panel">
+    <h3>3D Computer & Einstellungen</h3>
+    <div class="row">
+      <input id="room-code" value="R4MON" maxlength="10" placeholder="Code mit Freunden" />
+      <button id="btn-join-room" style="padding:7px 12px; font-size:12px;">Join</button>
+    </div>
+    <div class="row">
+      <select id="map-select">
+        <option value="chill">Chill Forest (Licht, Parkour)</option>
+        <option value="horror">Horror Map (2 Monster)</option>
+        <option value="sandbox">Sandbox Halle (Dillas & Gore)</option>
+      </select>
+    </div>
+    <div class="swatch-row" id="color-swatches"></div>
+    <div class="row">
+      <button id="btn-mic" style="flex:1; padding:8px; font-size:12px;">Mic Lip-Sync</button>
+      <button id="btn-spawn-dilla" style="flex:1; padding:8px; font-size:12px;">+ Dilla</button>
+    </div>
+    <div class="row">
+      <button id="btn-heal-fingers" style="flex:1; padding:8px; font-size:12px;">Finger heilen</button>
+      <button id="btn-close-pc" style="padding:8px 10px; font-size:12px;">X</button>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { VRButton } from 'three/addons/webxr/VRButton.js';
+    import { Reflector } from 'three/addons/objects/Reflector.js';
+
+    const toastEl = document.getElementById('toast');
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.style.opacity = '1';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toastEl.style.opacity = '0'; }, 2200);
+    }
+
+    // --- Procedural Audio (Web Audio API) ---
+    class SoundEngine {
+      constructor() { this.ctx = null; }
+      ensure() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AC();
+        }
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+      }
+      click(freq = 640, dur = 0.05) {
+        this.ensure();
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = 'square';
+        o.frequency.value = freq;
+        g.gain.setValueAtTime(0.08, this.ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + dur);
+        o.connect(g).connect(this.ctx.destination);
+        o.start(); o.stop(this.ctx.currentTime + dur);
+      }
+      fingerCrack() {
+        this.ensure();
+        const now = this.ctx.currentTime;
+        const len = Math.floor(this.ctx.sampleRate * 0.07);
+        const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.16)) * (i < len * 0.3 ? 1.0 : 0.25);
+        }
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(2800, now);
+        filter.Q.value = 3.5;
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.55, now);
+        src.connect(filter).connect(g).connect(this.ctx.destination);
+        src.start(now);
+      }
+      thump(intensity = 0.5) {
+        this.ensure();
+        const now = this.ctx.currentTime;
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(125, now);
+        o.frequency.exponentialRampToValueAtTime(36, now + 0.14);
+        g.gain.setValueAtTime(Math.min(0.35, intensity * 0.3), now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        o.connect(g).connect(this.ctx.destination);
+        o.start(now); o.stop(now + 0.16);
+      }
+      rip() {
+        this.ensure();
+        const now = this.ctx.currentTime;
+        const len = Math.floor(this.ctx.sampleRate * 0.24);
+        const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.5));
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        const f = this.ctx.createBiquadFilter();
+        f.type = 'lowpass'; f.frequency.value = 950;
+        const g = this.ctx.createGain(); g.gain.value = 0.4;
+        src.connect(f).connect(g).connect(this.ctx.destination);
+        src.start(now);
+      }
+    }
+    const sfx = new SoundEngine();
+
+    // --- Procedural Fur Texture ---
+    function makeFurTexture(baseHex, detailHex) {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = baseHex;
+      ctx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 3600; i++) {
+        ctx.strokeStyle = i % 3 === 0 ? detailHex : 'rgba(0,0,0,0.22)';
+        ctx.lineWidth = 1.4;
+        const x = Math.random() * 256, y = Math.random() * 256;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + (Math.random() - 0.5) * 10, y + (Math.random() - 0.5) * 12);
+        ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    // --- Renderer & XR ---
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.xr.enabled = true;
+    renderer.shadowMap.enabled = true;
+    document.body.appendChild(renderer.domElement);
+
+    const vrBtn = VRButton.createButton(renderer);
+    vrBtn.style.display = 'none';
+    document.body.appendChild(vrBtn);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.05, 160);
+
+    // Player rig (Gorilla Tag style)
+    const rig = new THREE.Group();
+    rig.position.set(0, 0, 6);
+    rig.add(camera);
+    scene.add(rig);
+
+    // Invisible head-mounted flashlight (toggled by B button on VR or F on PC)
+    const headFlashlight = new THREE.SpotLight(0xfff5dc, 0, 38, Math.PI / 5.2, 0.45, 1.3);
+    headFlashlight.position.set(0, 0.05, -0.05);
+    headFlashlight.target.position.set(0, 0, -10);
+    camera.add(headFlashlight);
+    camera.add(headFlashlight.target);
+    let flashlightOn = false;
+
+    // --- Player Model (purple ape, white belly/face, 3 fingers per hand, mouth lip-sync) ---
+    let furColor = 0x7e42b8;
+    const furTex = makeFurTexture('#7e42b8', '#a568df');
+    const furMat = new THREE.MeshStandardMaterial({ map: furTex, color: furColor, roughness: 0.92 });
+    const whiteMat = new THREE.MeshStandardMaterial({ color: 0xe9e6e2, roughness: 0.88 });
+    const eyeMat = new THREE.MeshStandardMaterial({ color: 0x090a0c, roughness: 0.2 });
+
+    const playerAvatar = new THREE.Group();
+    const torso = new THREE.Mesh(new THREE.SphereGeometry(0.32, 20, 18), furMat);
+    torso.scale.set(1.05, 1.15, 0.86);
+    torso.position.set(0, 1.08, 0);
+    playerAvatar.add(torso);
+
+    const belly = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 14), whiteMat);
+    belly.scale.set(0.85, 1.05, 0.35);
+    belly.position.set(0, 1.08, 0.23);
+    playerAvatar.add(belly);
+
+    const headGroup = new THREE.Group();
+    headGroup.position.set(0, 1.48, 0.04);
+    const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.23, 18, 16), furMat);
+    headGroup.add(headMesh);
+    const faceMask = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 12), whiteMat);
+    faceMask.scale.set(1.05, 0.92, 0.45);
+    faceMask.position.set(0, 0.0, 0.17);
+    headGroup.add(faceMask);
+    for (const side of [-1, 1]) {
+      const ear = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.04, 12), whiteMat);
+      ear.rotation.z = Math.PI / 2;
+      ear.position.set(side * 0.23, 0.03, 0);
+      headGroup.add(ear);
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.038, 10, 10), eyeMat);
+      eye.position.set(side * 0.068, 0.04, 0.21);
+      headGroup.add(eye);
+    }
+    const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.03, 0.05), new THREE.MeshStandardMaterial({ color: 0x220c10 }));
+    jaw.position.set(0, -0.06, 0.21);
+    headGroup.add(jaw);
+    playerAvatar.add(headGroup);
+    rig.add(playerAvatar);
+
+    // Articulated hands with 3 fingers + snap/break state
+    const fingerBroken = [false, false, false];
+    function buildHandRig(side) {
+      const g = new THREE.Group();
+      const palm = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.07, 0.16), furMat);
+      g.add(palm);
+      const fingers = [];
+      for (let i = 0; i < 3; i++) {
+        const pivot = new THREE.Group();
+        pivot.position.set((i - 1) * 0.048, -0.01, -0.09);
+        const seg = new THREE.Mesh(new THREE.CapsuleGeometry(0.019, 0.085, 4, 8), furMat);
+        seg.rotation.x = Math.PI / 2;
+        seg.position.set(0, 0, -0.055);
+        pivot.add(seg);
+        g.add(pivot);
+        fingers.push(pivot);
+      }
+      const armShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.55, 10), furMat);
+      armShaft.rotation.x = Math.PI / 2;
+      armShaft.position.set(side * 0.04, 0.02, 0.28);
+      g.add(armShaft);
+      return { group: g, fingers };
+    }
+    const leftHand = buildHandRig(-1);
+    const rightHand = buildHandRig(1);
+    leftHand.group.position.set(-0.36, 1.02, -0.25);
+    rightHand.group.position.set(0.36, 1.02, -0.25);
+    rig.add(leftHand.group, rightHand.group);
+
+    // VR Controllers
+    const ctrl0 = renderer.xr.getController(0);
+    const ctrl1 = renderer.xr.getController(1);
+    rig.add(ctrl0, ctrl1);
+
+    // --- World Containers & Spawn Mirror ---
+    const worldGroup = new THREE.Group();
+    scene.add(worldGroup);
+    const goreGroup = new THREE.Group();
+    scene.add(goreGroup);
+    const dillaEntities = [];
+    const monsters = [];
+
+    let currentMap = 'chill';
+    let roomCode = 'R4MON';
+    let spawnMirror = null;
+
+    function createSpawnMirror(position, rotationY = 0) {
+      const group = new THREE.Group();
+      group.position.copy(position);
+      group.rotation.y = rotationY;
+
+      const frame = new THREE.Mesh(
+        new THREE.BoxGeometry(4.5, 2.7, 0.24),
+        new THREE.MeshStandardMaterial({ color: 0x1b2228, roughness: 0.65, metalness: 0.35 })
+      );
+      frame.position.set(0, 1.35, -0.14);
+      group.add(frame);
+
+      const reflector = new Reflector(new THREE.PlaneGeometry(4.2, 2.45), {
+        clipBias: 0.003,
+        textureWidth: Math.min(window.innerWidth * window.devicePixelRatio, 1024),
+        textureHeight: Math.min(window.innerHeight * window.devicePixelRatio, 1024),
+        color: 0xdbe9f2
+      });
+      reflector.position.set(0, 1.35, 0.01);
+
+      // Verhindert Feedback-Loops bei Reflector-Passes in Desktop & WebXR
+      const origOnBeforeRender = reflector.onBeforeRender;
+      reflector.onBeforeRender = function (r, s, c, g, m, t) {
+        const prevAvatarVis = playerAvatar.visible;
+        const prevHandsVis = [leftHand.group.visible, rightHand.group.visible];
+        playerAvatar.visible = true;
+        leftHand.group.visible = true;
+        rightHand.group.visible = true;
+
+        // In WebXR ist die XR-Kamera ein Array-Subcamera; Avatar/Hände für Spiegel-Cam synchron halten
+        if (r.xr.isPresenting) {
+          const xrCam = r.xr.getCamera();
+          const hmdPos = new THREE.Vector3();
+          const hmdQuat = new THREE.Quaternion();
+          xrCam.getWorldPosition(hmdPos);
+          xrCam.getWorldQuaternion(hmdQuat);
+          headGroup.position.copy(rig.worldToLocal(hmdPos.clone()));
+          headGroup.position.y -= 0.1;
+          const euler = new THREE.Euler().setFromQuaternion(hmdQuat, 'YXZ');
+          headGroup.rotation.set(euler.x * 0.4, euler.y, euler.z * 0.3);
+        }
+
+        origOnBeforeRender.call(this, r, s, c, g, m, t);
+
+        playerAvatar.visible = prevAvatarVis;
+        leftHand.group.visible = prevHandsVis[0];
+        rightHand.group.visible = prevHandsVis[1];
+      };
+
+      group.add(reflector);
+
+      // Kleines Schild über dem Spiegel
+      const badgeCanvas = document.createElement('canvas');
+      badgeCanvas.width = 512; badgeCanvas.height = 96;
+      const bctx = badgeCanvas.getContext('2d');
+      bctx.fillStyle = '#0d141a';
+      bctx.fillRect(0, 0, 512, 96);
+      bctx.fillStyle = '#8be9ff';
+      bctx.font = 'bold 42px system-ui, sans-serif';
+      bctx.textAlign = 'center';
+      bctx.textBaseline = 'middle';
+      bctx.fillText('DILLA MIRROR', 256, 48);
+      const badge = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.1, 0.38),
+        new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(badgeCanvas) })
+      );
+      badge.position.set(0, 2.92, 0.02);
+      group.add(badge);
+
+      return group;
+    }
+
+    function clearWorld() {
+      while (worldGroup.children.length) worldGroup.remove(worldGroup.children[0]);
+      while (goreGroup.children.length) goreGroup.remove(goreGroup.children[0]);
+      dillaEntities.length = 0;
+      monsters.length = 0;
+      spawnMirror = null;
+    }
+
+    // Monster 1: Antler shadow stalker
+    function createAntlerMonster() {
+      const g = new THREE.Group();
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x0b0f12, roughness: 0.95 });
+      const glowMat = new THREE.MeshBasicMaterial({ color: 0xf7c844 });
+
+      const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.72, 1.85, 14, 1, true), darkMat);
+      skirt.material.side = THREE.DoubleSide;
+      skirt.position.y = 1.15;
+      g.add(skirt);
+
+      for (let i = 0; i < 18; i++) {
+        const ang = (i / 18) * Math.PI * 2;
+        const spike = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.42, 5), darkMat);
+        spike.rotation.x = Math.PI;
+        spike.position.set(Math.cos(ang) * 0.68, 0.12, Math.sin(ang) * 0.68);
+        g.add(spike);
+      }
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.36, 14, 12), darkMat);
+      head.position.y = 2.38;
+      g.add(head);
+
+      for (const s of [-1, 1]) {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 8), glowMat);
+        eye.scale.set(1.3, 0.75, 0.6);
+        eye.position.set(s * 0.13, 2.4, 0.32);
+        g.add(eye);
+
+        const antler = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.055, 1.35, 6), darkMat);
+        antler.position.set(s * 0.62, 2.95, 0);
+        antler.rotation.z = -s * 0.92;
+        g.add(antler);
+
+        const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.05, 1.3, 6), darkMat);
+        arm.position.set(s * 0.56, 1.4, 0.1);
+        arm.rotation.z = s * 0.25;
+        g.add(arm);
+
+        for (let c = -1; c <= 1; c++) {
+          const claw = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.32, 5), new THREE.MeshStandardMaterial({ color: 0x8e999e, metalness: 0.7 }));
+          claw.rotation.x = Math.PI;
+          claw.position.set(s * 0.68 + c * 0.05, 0.62, 0.14);
+          g.add(claw);
+        }
+      }
+      g.userData = { type: 'antler', speed: 2.3, phase: Math.random() * 10 };
+      return g;
+    }
+
+    // Monster 2: Wet glossy black monkey with red eyes & blood claws
+    function createWetMonkeyMonster() {
+      const g = new THREE.Group();
+      const wetMat = new THREE.MeshStandardMaterial({ color: 0x070709, roughness: 0.14, metalness: 0.35 });
+      const redGlow = new THREE.MeshBasicMaterial({ color: 0xff2222 });
+      const bloodMat = new THREE.MeshStandardMaterial({ color: 0x990b12, roughness: 0.2 });
+
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.55, 16, 14), wetMat);
+      body.scale.set(1.1, 1.25, 0.95);
+      body.position.y = 1.05;
+      g.add(body);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 14), wetMat);
+      head.position.set(0, 1.88, 0.08);
+      g.add(head);
+
+      for (const s of [-1, 1]) {
+        const ear = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 10), wetMat);
+        ear.scale.set(0.45, 1.0, 0.9);
+        ear.position.set(s * 0.43, 1.9, 0.02);
+        g.add(ear);
+
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), redGlow);
+        eye.position.set(s * 0.14, 1.92, 0.42);
+        g.add(eye);
+
+        const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.72, 6, 10), wetMat);
+        arm.position.set(s * 0.72, 1.35, 0.38);
+        arm.rotation.x = 0.7;
+        arm.rotation.z = -s * 0.45;
+        g.add(arm);
+
+        for (let k = -1; k <= 1; k++) {
+          const claw = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.26, 6), bloodMat);
+          claw.rotation.x = Math.PI * 0.85;
+          claw.position.set(s * 0.88 + k * 0.07, 0.92, 0.72);
+          g.add(claw);
+        }
+      }
+      g.userData = { type: 'wet_monkey', speed: 3.1, phase: Math.random() * 10 };
+      return g;
+    }
+
+    // Spawnable Dilla dummy for Sandbox gore
+    function spawnDilla(pos) {
+      const root = new THREE.Group();
+      root.position.copy(pos);
+
+      const torsoMesh = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 12), furMat);
+      torsoMesh.scale.set(1.05, 1.15, 0.85);
+      torsoMesh.position.y = 0.95;
+      root.add(torsoMesh);
+
+      const head = new THREE.Group();
+      head.position.set(0, 1.42, 0);
+      const hm = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 12), furMat);
+      const fm = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 10), whiteMat);
+      fm.scale.set(1, 0.9, 0.4); fm.position.set(0, 0, 0.16);
+      head.add(hm, fm);
+      root.add(head);
+
+      const leftArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.07, 0.45, 4, 8), furMat);
+      leftArm.position.set(-0.42, 1.0, 0); leftArm.rotation.z = 0.45;
+      root.add(leftArm);
+
+      const rightArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.07, 0.45, 4, 8), furMat);
+      rightArm.position.set(0.42, 1.0, 0); rightArm.rotation.z = -0.45;
+      root.add(rightArm);
+
+      root.userData = { parts: [head, leftArm, rightArm], intact: true };
+      goreGroup.add(root);
+      dillaEntities.push(root);
+      return root;
+    }
+
+    function dismemberNearestDilla() {
+      if (!dillaEntities.length) {
+        const p = rig.position.clone().add(new THREE.Vector3(0, 0, -2.5));
+        spawnDilla(p);
+      }
+      const target = dillaEntities.find(d => d.userData.parts.length > 0);
+      if (!target) {
+        showToast('Alle Dillas zerlegt — spawne neue mit G!');
+        return;
+      }
+      const part = target.userData.parts.pop();
+      const worldPos = new THREE.Vector3();
+      part.getWorldPosition(worldPos);
+      target.remove(part);
+      sfx.rip();
+
+      const dropMat = new THREE.MeshBasicMaterial({ color: 0xb81424 });
+      for (let i = 0; i < 22; i++) {
+        const drop = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 6), dropMat);
+        drop.position.copy(worldPos);
+        drop.userData.vel = new THREE.Vector3(
+          (Math.random() - 0.5) * 4.2,
+          Math.random() * 3.4,
+          (Math.random() - 0.5) * 4.2
+        );
+        goreGroup.add(drop);
+        dillaEntities.push(drop);
+      }
+
+      for (let t = 0; t < 4; t++) {
+        const pts = [];
+        for (let s = 0; s < 7; s++) {
+          pts.push(new THREE.Vector3(
+            worldPos.x + (Math.random() - 0.5) * 0.65,
+            worldPos.y - s * 0.12,
+            worldPos.z + (Math.random() - 0.5) * 0.65
+          ));
+        }
+        const curve = new THREE.CatmullRomCurve3(pts);
+        const thread = new THREE.Mesh(new THREE.TubeGeometry(curve, 12, 0.012, 5, false), new THREE.MeshBasicMaterial({ color: 0xd91c2b }));
+        goreGroup.add(thread);
+      }
+      showToast('Teil abgerissen — Cranberry-Soße & rote Fäden!');
+    }
+
+    function buildMap(name) {
+      currentMap = name;
+      clearWorld();
+      document.getElementById('hud-map').textContent =
+        name === 'chill' ? 'Chill Forest' : name === 'horror' ? 'Horror Map' : 'Sandbox Halle';
+
+      if (name === 'chill') {
+        scene.background = new THREE.Color(0x5d8aa8);
+        scene.fog = new THREE.FogExp2(0x7ca3b8, 0.014);
+        worldGroup.add(new THREE.AmbientLight(0xdff2ff, 1.35));
+        const sun = new THREE.DirectionalLight(0xfff4d6, 1.6);
+        sun.position.set(18, 28, 12);
+        worldGroup.add(sun);
+
+        const ground = new THREE.Mesh(new THREE.PlaneGeometry(70, 70), new THREE.MeshStandardMaterial({ color: 0x3b6e3c, roughness: 0.95 }));
+        ground.rotation.x = -Math.PI / 2;
+        worldGroup.add(ground);
+
+        for (let i = 0; i < 16; i++) {
+          const ang = (i / 16) * Math.PI * 2;
+          const r = 11 + (i % 3) * 5;
+          const x = Math.cos(ang) * r, z = Math.sin(ang) * r;
+          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.45, 4.5, 8), new THREE.MeshStandardMaterial({ color: 0x5d3d26 }));
+          trunk.position.set(x, 2.25, z);
+          const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(2.1, 0), new THREE.MeshStandardMaterial({ color: 0x2e7d32 }));
+          crown.position.set(x, 5.2, z);
+          worldGroup.add(trunk, crown);
+        }
+        for (const bx of [-5, 5]) {
+          const bench = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.55, 0.8), new THREE.MeshStandardMaterial({ color: 0x8b5a2b }));
+          bench.position.set(bx, 0.28, -2);
+          worldGroup.add(bench);
+        }
+        for (let p = 0; p < 5; p++) {
+          const step = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.5 + p * 0.55, 2.2), new THREE.MeshStandardMaterial({ color: 0xc29b61 }));
+          step.position.set(8 + p * 2.5, (0.5 + p * 0.55) * 0.5, -9 - p * 1.4);
+          worldGroup.add(step);
+        }
+        rig.position.set(0, 0, 5);
+        spawnMirror = createSpawnMirror(new THREE.Vector3(0, 0, 2.1), 0);
+        worldGroup.add(spawnMirror);
+      } else if (name === 'horror') {
+        scene.background = new THREE.Color(0x13191e);
+        scene.fog = new THREE.FogExp2(0x13191e, 0.042);
+        worldGroup.add(new THREE.AmbientLight(0x3a4a58, 0.95));
+        const hemi = new THREE.HemisphereLight(0x6c8294, 0x1a1518, 0.55);
+        worldGroup.add(hemi);
+
+        const floor = new THREE.Mesh(new THREE.PlaneGeometry(54, 54), new THREE.MeshStandardMaterial({ color: 0x262b30, roughness: 0.85 }));
+        floor.rotation.x = -Math.PI / 2;
+        worldGroup.add(floor);
+
+        const wallMat = new THREE.MeshStandardMaterial({ color: 0x2f353b, roughness: 0.9 });
+        for (let i = -3; i <= 3; i++) {
+          const pillar = new THREE.Mesh(new THREE.BoxGeometry(1.6, 6.5, 1.6), wallMat);
+          pillar.position.set(i * 7.5, 3.25, (Math.abs(i) % 2 === 0 ? -9 : 7));
+          worldGroup.add(pillar);
+        }
+
+        const m1 = createAntlerMonster();
+        m1.position.set(-12, 0, -14);
+        const m2 = createWetMonkeyMonster();
+        m2.position.set(13, 0, -10);
+        worldGroup.add(m1, m2);
+        monsters.push(m1, m2);
+        rig.position.set(0, 0, 12);
+        spawnMirror = createSpawnMirror(new THREE.Vector3(0, 0, 9.0), 0);
+        worldGroup.add(spawnMirror);
+      } else {
+        scene.background = new THREE.Color(0x2d3238);
+        scene.fog = new THREE.FogExp2(0x2d3238, 0.015);
+        worldGroup.add(new THREE.AmbientLight(0xbcc6cf, 1.15));
+        for (let x = -18; x <= 18; x += 12) {
+          for (let z = -18; z <= 18; z += 12) {
+            const pLight = new THREE.PointLight(0xeef5fc, 18, 22);
+            pLight.position.set(x, 8.2, z);
+            const panel = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.16, 1.6), new THREE.MeshBasicMaterial({ color: 0xf4f9ff }));
+            panel.position.set(x, 8.9, z);
+            worldGroup.add(pLight, panel);
+          }
+        }
+        const hallFloor = new THREE.Mesh(new THREE.PlaneGeometry(56, 56), new THREE.MeshStandardMaterial({ color: 0x6b6d6e, roughness: 0.9 }));
+        hallFloor.rotation.x = -Math.PI / 2;
+        worldGroup.add(hallFloor);
+
+        const trimMat = new THREE.MeshStandardMaterial({ color: 0x222529 });
+        const wall = new THREE.Mesh(new THREE.BoxGeometry(56, 9.5, 1), new THREE.MeshStandardMaterial({ color: 0x5c5e61 }));
+        wall.position.set(0, 4.75, -24);
+        const trim = new THREE.Mesh(new THREE.BoxGeometry(56, 1.3, 1.2), trimMat);
+        trim.position.set(0, 0.65, -23.9);
+        worldGroup.add(wall, trim);
+
+        for (let i = -2; i <= 2; i++) spawnDilla(new THREE.Vector3(i * 2.2, 0, -5));
+        rig.position.set(0, 0, 6);
+        spawnMirror = createSpawnMirror(new THREE.Vector3(0, 0, 3.0), 0);
+        worldGroup.add(spawnMirror);
+      }
+    }
+
+    // --- Computer UI & Swatches ---
+    const colors = [0x7e42b8, 0x2e86de, 0xe84393, 0x00b894, 0xf39c12, 0xd63031];
+    const swatchContainer = document.getElementById('color-swatches');
+    colors.forEach((hex) => {
+      const btn = document.createElement('div');
+      btn.className = 'swatch';
+      btn.style.background = '#' + hex.toString(16).padStart(6, '0');
+      btn.onclick = () => {
+        furColor = hex;
+        furMat.color.setHex(hex);
+        sfx.click(780, 0.04);
+        showToast('Fellfarbe geändert');
+      };
+      swatchContainer.appendChild(btn);
+    });
+
+    document.getElementById('btn-join-room').onclick = () => {
+      roomCode = (document.getElementById('room-code').value || 'PUBLIC').toUpperCase();
+      document.getElementById('hud-room').textContent = roomCode;
+      showToast('Raumcode gesetzt: ' + roomCode);
+    };
+    document.getElementById('map-select').onchange = (e) => buildMap(e.target.value);
+    document.getElementById('btn-spawn-dilla').onclick = () => {
+      spawnDilla(rig.position.clone().add(new THREE.Vector3((Math.random() - 0.5) * 4, 0, -3)));
+      showToast('Dilla gespawnt');
+    };
+    document.getElementById('btn-heal-fingers').onclick = () => {
+      fingerBroken.fill(false);
+      updateFingerHud();
+      showToast('Alle Finger geheilt');
+    };
+    document.getElementById('btn-close-pc').onclick = () => {
+      document.getElementById('pc-panel').style.display = 'none';
+    };
+
+    // --- Microphone Lip-Sync ---
+    let micAnalyser = null, micData = null, micActive = false;
+    async function toggleMic() {
+      if (micActive) { micActive = false; document.getElementById('hud-mic').textContent = 'Aus'; return; }
+      try {
+        sfx.ensure();
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const src = sfx.ctx.createMediaStreamSource(stream);
+        micAnalyser = sfx.ctx.createAnalyser();
+        micAnalyser.fftSize = 256;
+        micData = new Uint8Array(micAnalyser.frequencyBinCount);
+        src.connect(micAnalyser);
+        micActive = true;
+        document.getElementById('hud-mic').textContent = 'Aktiv';
+        showToast('Mikrofon-Mundbewegung aktiv');
+      } catch {
+        showToast('Mikrofon nicht erlaubt / nicht verfügbar');
+      }
+    }
+    document.getElementById('btn-mic').onclick = toggleMic;
+
+    // --- Controls (Desktop + VR B button) ---
+    function toggleFlashlight() {
+      flashlightOn = !flashlightOn;
+      headFlashlight.intensity = flashlightOn ? 14 : 0;
+      sfx.click(flashlightOn ? 920 : 460, 0.05);
+      document.getElementById('hud-light').textContent = flashlightOn ? 'AN' : 'AUS';
+    }
+    function updateFingerHud() {
+      const broken = fingerBroken.map((b, i) => b ? `#${i + 1} GEBROCHEN` : `#${i + 1} OK`).join(', ');
+      document.getElementById('hud-fingers').textContent = broken;
+    }
+    function breakFinger(idx) {
+      if (fingerBroken[idx]) return;
+      fingerBroken[idx] = true;
+      sfx.fingerCrack();
+      updateFingerHud();
+      showToast(`Knack! Finger ${idx + 1} gebrochen`);
+    }
+
+    const keys = {};
+    let yaw = 0, pitch = 0, velY = 0;
+    const velocity = new THREE.Vector3();
+    let prevLeft = new THREE.Vector3(), prevRight = new THREE.Vector3();
+    let prevBState = false;
+
+    window.addEventListener('keydown', (e) => {
+      keys[e.code] = true;
+      if (e.code === 'KeyB' || e.code === 'KeyF') toggleFlashlight();
+      if (e.code === 'Digit1') breakFinger(0);
+      if (e.code === 'Digit2') breakFinger(1);
+      if (e.code === 'Digit3') breakFinger(2);
+      if (e.code === 'KeyR') { fingerBroken.fill(false); updateFingerHud(); showToast('Finger geheilt'); }
+      if (e.code === 'KeyC') {
+        const p = document.getElementById('pc-panel');
+        p.style.display = p.style.display === 'block' ? 'none' : 'block';
+      }
+      if (e.code === 'KeyG') spawnDilla(rig.position.clone().add(new THREE.Vector3(0, 0, -2.5)));
+      if (e.code === 'KeyX') dismemberNearestDilla();
+    });
+    window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+    renderer.domElement.addEventListener('click', () => {
+      if (!renderer.xr.isPresenting && document.getElementById('title-screen').style.display === 'none') {
+        renderer.domElement.requestPointerLock?.();
+      }
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (document.pointerLockElement === renderer.domElement) {
+        yaw -= e.movementX * 0.0024;
+        pitch = Math.max(-1.2, Math.min(1.2, pitch - e.movementY * 0.0024));
+      }
+    });
+
+    function startSession(vr) {
+      document.getElementById('title-screen').style.display = 'none';
+      document.getElementById('hud').style.display = 'block';
+      if (!vr) document.getElementById('pc-panel').style.display = 'block';
+      buildMap('chill');
+      sfx.ensure();
+      if (vr) vrBtn.click();
+    }
+    document.getElementById('btn-play-pc').onclick = () => startSession(false);
+    document.getElementById('btn-play-vr').onclick = () => startSession(true);
+
+    // --- Main Loop ---
+    const clock = new THREE.Clock();
+    renderer.setAnimationLoop(() => {
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const t = clock.elapsedTime;
+
+      const session = renderer.xr.getSession();
+      let bPressed = false;
+      if (session) {
+        for (const src of session.inputSources) {
+          const gp = src.gamepad;
+          if (!gp) continue;
+          if (gp.buttons[5]?.pressed) bPressed = true;
+          const pose = renderer.xr.getFrame?.()?.getPose(src.targetRaySpace, renderer.xr.getReferenceSpace());
+          if (pose) {
+            const p = pose.transform.position;
+            const targetHand = src.handedness === 'left' ? leftHand : rightHand;
+            const prevPos = src.handedness === 'left' ? prevLeft : prevRight;
+            const dx = p.x - prevPos.x, dy = p.y - prevPos.y, dz = p.z - prevPos.z;
+            targetHand.group.position.set(p.x, p.y, p.z);
+
+            if (p.y < 0.25 && dy > 0.012) {
+              velocity.x -= dx * 18;
+              velocity.z -= dz * 18;
+              velY = Math.max(velY, dy * 65);
+              sfx.thump(Math.min(1, dy * 25));
+              gp.hapticActuators?.[0]?.pulse?.(0.45, 35);
+            }
+            if (gp.buttons[1]?.pressed && gp.buttons[2]?.pressed) {
+              breakFinger(src.handedness === 'left' ? 0 : 1);
+            }
+            prevPos.set(p.x, p.y, p.z);
+          }
+        }
+      }
+      if (bPressed && !prevBState) toggleFlashlight();
+      prevBState = bPressed;
+
+      if (!renderer.xr.isPresenting) {
+        camera.rotation.order = 'YXZ';
+        camera.rotation.y = yaw;
+        camera.rotation.x = pitch;
+        headGroup.rotation.y = yaw;
+        headGroup.rotation.x = pitch * 0.4;
+
+        const fwd = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+        const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+        const move = new THREE.Vector3();
+        if (keys['KeyW']) move.add(fwd);
+        if (keys['KeyS']) move.sub(fwd);
+        if (keys['KeyD']) move.add(right);
+        if (keys['KeyA']) move.sub(right);
+        if (move.lengthSq() > 0) {
+          move.normalize().multiplyScalar(5.8);
+          velocity.x = THREE.MathUtils.lerp(velocity.x, move.x, 0.22);
+          velocity.z = THREE.MathUtils.lerp(velocity.z, move.z, 0.22);
+          const swing = Math.sin(t * 10) * 0.24;
+          leftHand.group.position.z = -0.25 + swing;
+          rightHand.group.position.z = -0.25 - swing;
+        } else {
+          velocity.x *= 0.85;
+          velocity.z *= 0.85;
+        }
+        if (keys['Space'] && rig.position.y <= 0.02) {
+          velY = 6.2;
+          sfx.thump(0.5);
+        }
+      }
+
+      velY -= 16.5 * dt;
+      rig.position.x += velocity.x * dt;
+      rig.position.z += velocity.z * dt;
+      rig.position.y += velY * dt;
+      if (rig.position.y < 0) { rig.position.y = 0; velY = 0; }
+
+      for (const hand of [leftHand, rightHand]) {
+        hand.fingers.forEach((f, idx) => {
+          if (fingerBroken[idx]) {
+            f.rotation.x = THREE.MathUtils.lerp(f.rotation.x, -0.95, 0.25);
+          } else {
+            f.rotation.x = THREE.MathUtils.lerp(f.rotation.x, 0.25 + Math.sin(t * 3 + idx) * 0.08, 0.2);
+          }
+        });
+      }
+
+      let mouthOpen = 0;
+      if (micActive && micAnalyser) {
+        micAnalyser.getByteFrequencyData(micData);
+        let sum = 0;
+        for (let i = 0; i < 24; i++) sum += micData[i];
+        mouthOpen = Math.min(1, (sum / 24) / 120);
+      }
+      jaw.position.y = -0.06 - mouthOpen * 0.045;
+
+      for (const m of monsters) {
+        const toPlayer = new THREE.Vector3().subVectors(rig.position, m.position);
+        toPlayer.y = 0;
+        const dist = toPlayer.length();
+        const speedMult = flashlightOn ? 1.32 : 1.0;
+        if (dist > 1.3) {
+          toPlayer.normalize();
+          m.position.addScaledVector(toPlayer, m.userData.speed * speedMult * dt);
+          m.lookAt(rig.position.x, m.position.y, rig.position.z);
+        }
+        m.position.y = Math.sin(t * 4 + m.userData.phase) * 0.08;
+      }
+
+      for (const obj of goreGroup.children) {
+        if (obj.userData?.vel) {
+          obj.userData.vel.y -= 9.8 * dt;
+          obj.position.addScaledVector(obj.userData.vel, dt);
+          if (obj.position.y < 0.05) { obj.position.y = 0.05; obj.userData.vel.set(0, 0, 0); }
+        }
+      }
+
+      renderer.render(scene, camera);
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>
